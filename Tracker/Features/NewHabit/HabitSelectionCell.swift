@@ -1,42 +1,46 @@
 import UIKit
 
+private enum Constants {
+	static let emojiCornerRadius: CGFloat = 16
+	static let colorInset: CGFloat = 6
+	static let colorCornerRadius: CGFloat = 8
+	static let borderWidth: CGFloat = 3
+	static let borderOpacity: CGFloat = 0.3
+	static let emojiFontSize: CGFloat = 32
+}
+
 final class HabitSelectionCell: UICollectionViewCell {
+    // MARK: - Static Properties
+
     static let reuseIdentifier = "HabitSelectionCell"
 
-    private enum Constants {
-        static let emojiCornerRadius: CGFloat = 16
-        static let colorInset: CGFloat = 6
-        static let colorCornerRadius: CGFloat = 8
-        static let borderWidth: CGFloat = 3
-        static let borderOpacity: CGFloat = 0.3
-        static let emojiFontSize: CGFloat = 32
-    }
+    // MARK: - Private Properties
 
-    private let emojiLabel = UILabel()
-    private let colorView = UIView()
+    private let emojiLabel: UILabel = {
+        let label = UILabel()
+        label.font = .systemFont(ofSize: Constants.emojiFontSize)
+        label.textAlignment = .center
+        label.translatesAutoresizingMaskIntoConstraints = false
+        return label
+    }()
+
+    private let colorView: UIView = {
+        let view = UIView()
+        view.layer.cornerRadius = Constants.colorCornerRadius
+        view.translatesAutoresizingMaskIntoConstraints = false
+        return view
+    }()
+
+    // MARK: - Initialization
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        emojiLabel.font = .systemFont(ofSize: Constants.emojiFontSize)
-        emojiLabel.textAlignment = .center
-        colorView.layer.cornerRadius = Constants.colorCornerRadius
-        emojiLabel.translatesAutoresizingMaskIntoConstraints = false
-        colorView.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(colorView)
-        contentView.addSubview(emojiLabel)
-        NSLayoutConstraint.activate([
-            emojiLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
-            emojiLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            emojiLabel.topAnchor.constraint(equalTo: contentView.topAnchor),
-            emojiLabel.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
-            colorView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Constants.colorInset),
-            colorView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -Constants.colorInset),
-            colorView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: Constants.colorInset),
-            colorView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Constants.colorInset)
-        ])
+        setupUI()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    // MARK: - Public Methods
 
     func configure(emoji: String, selected: Bool) {
         contentView.layer.cornerRadius = Constants.emojiCornerRadius
@@ -59,5 +63,30 @@ final class HabitSelectionCell: UICollectionViewCell {
         contentView.layer.borderColor = color.withAlphaComponent(Constants.borderOpacity).cgColor
         accessibilityLabel = accessibilityName
         accessibilityTraits = selected ? [.button, .selected] : .button
+    }
+
+    // MARK: - Private Methods
+
+    private func setupUI() {
+        addSubviews()
+        setupConstraints()
+    }
+
+    private func addSubviews() {
+        contentView.addSubview(colorView)
+        contentView.addSubview(emojiLabel)
+    }
+
+    private func setupConstraints() {
+        NSLayoutConstraint.activate([
+            emojiLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            emojiLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            emojiLabel.topAnchor.constraint(equalTo: contentView.topAnchor),
+            emojiLabel.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+            colorView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Constants.colorInset),
+            colorView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -Constants.colorInset),
+            colorView.topAnchor.constraint(equalTo: contentView.topAnchor, constant: Constants.colorInset),
+            colorView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -Constants.colorInset)
+        ])
     }
 }

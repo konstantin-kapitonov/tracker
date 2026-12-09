@@ -2,6 +2,8 @@
 //  CoreDataStack.swift
 //  Tracker
 //
+//  Created by Капитонов Константин on 09.12.2026.
+//
 
 import CoreData
 
