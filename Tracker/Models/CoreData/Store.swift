@@ -184,6 +184,22 @@ final class TrackerCategoryStore {
 		try StoreSupport.save()
 	}
 
+	func migrateDefaultCategory(from oldName: String, to newName: String) throws {
+		guard oldName != newName, let oldCategory = try StoreSupport.category(named: oldName) else { return }
+		if let newCategory = try StoreSupport.category(named: newName) {
+			let oldTrackers = oldCategory.mutableOrderedSetValue(forKey: "trackers").array
+			let newTrackers = newCategory.mutableOrderedSetValue(forKey: "trackers")
+			for tracker in oldTrackers {
+				newTrackers.add(tracker)
+			}
+			StoreSupport.context.delete(oldCategory)
+		} else {
+			oldCategory.setValue(newName, forKey: "name")
+		}
+		try StoreSupport.save()
+		StoreSupport.context.processPendingChanges()
+	}
+
 	func deleteCategory(named name: String) throws {
 		guard let object = try StoreSupport.category(named: name) else { throw StoreError.categoryNotFound }
 		StoreSupport.context.delete(object)

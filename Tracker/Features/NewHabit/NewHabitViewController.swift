@@ -154,7 +154,7 @@ final class NewHabitViewController: UIViewController {
     }()
 
     private var optionsTopConstraint: NSLayoutConstraint!
-    private var schedule = Set(Weekday.allCases)
+    private var schedule: Set<Weekday> = []
 
     // MARK: - Lifecycle
 
@@ -306,6 +306,7 @@ final class NewHabitViewController: UIViewController {
         controller.onDone = { [weak self] days in
             self?.schedule = days
             self?.updateCreateButton()
+            self?.optionsTable.reloadRows(at: [IndexPath(row: Option.schedule.rawValue, section: 0)], with: .none)
         }
         navigationController?.pushViewController(controller, animated: true)
     }
@@ -400,10 +401,20 @@ extension NewHabitViewController: UITableViewDataSource, UITableViewDelegate {
         switch option {
         case .category:
             content.text = NSLocalizedString("habit.category", comment: "Категория трекера")
+            content.secondaryText = NSLocalizedString("habit.default_category", comment: "Категория новых привычек")
         case .schedule:
             content.text = NSLocalizedString("habit.schedule", comment: "Расписание трекера")
+            if schedule.count == Weekday.allCases.count {
+                content.secondaryText = NSLocalizedString("schedule.every_day", comment: "Расписание на каждый день")
+            } else if !schedule.isEmpty {
+                content.secondaryText = Weekday.allCases
+                    .filter { day in schedule.contains(day) }
+                    .map { day in day.shortName }
+                    .joined(separator: ", ")
+            }
         }
         content.textProperties.color = .ypBlack
+        content.secondaryTextProperties.color = .ypGray
         cell.contentConfiguration = content
         cell.backgroundColor = .ypBackground
         cell.accessoryType = .disclosureIndicator

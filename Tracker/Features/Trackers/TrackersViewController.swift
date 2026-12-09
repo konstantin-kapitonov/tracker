@@ -190,6 +190,7 @@ final class TrackersViewController: UIViewController {
             let trackerStore = try TrackerStore()
             let categoryStore = try TrackerCategoryStore()
             let recordStore = try TrackerRecordStore()
+            try categoryStore.migrateDefaultCategory(from: "Новые привычки", to: defaultCategoryName)
             let savedCategories = try categoryStore.fetchCategories()
             let savedRecords = try recordStore.fetchRecords()
             if !savedCategories.contains(where: { $0.name == defaultCategoryName }) {
