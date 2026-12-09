@@ -43,7 +43,7 @@ final class NewHabitViewController: UIViewController {
 
     // MARK: - Properties
 
-    var onCreate: ((Tracker) -> Void)?
+    var onCreate: ((Tracker) throws -> Void)?
 
     private let emojis = ["🙂", "😍", "🌺", "🐶", "❤️", "😱", "😇", "😡", "🥶", "🤔", "🙌", "🍔", "🥦", "🏓", "🥇", "🎸", "🏝️", "😪"]
     private let colors: [UIColor] = [.colorSelection1, .colorSelection2, .colorSelection3, .colorSelection4, .colorSelection5, .colorSelection6, .colorSelection7, .colorSelection8, .colorSelection9, .colorSelection10, .colorSelection11, .colorSelection12, .colorSelection13, .colorSelection14, .colorSelection15, .colorSelection16, .colorSelection17, .colorSelection18]
@@ -313,8 +313,13 @@ final class NewHabitViewController: UIViewController {
     @objc private func create() {
         let name = (nameField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, !schedule.isEmpty, let emojiIndex = selectedEmojiIndex, let colorIndex = selectedColorIndex else { return }
-        onCreate?(Tracker(id: UUID(), name: name, color: colors[colorIndex], emoji: emojis[emojiIndex], schedule: schedule))
-        dismiss(animated: true)
+        guard let onCreate else { return }
+        do {
+            try onCreate(Tracker(id: UUID(), name: name, color: colors[colorIndex], emoji: emojis[emojiIndex], schedule: schedule))
+            dismiss(animated: true)
+        } catch {
+            NSLog("Не удалось сохранить привычку: %@", String(describing: error))
+        }
     }
 }
 
