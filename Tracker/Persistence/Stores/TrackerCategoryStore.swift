@@ -46,6 +46,14 @@ final class TrackerCategoryStore {
 		try StoreSupport.save()
 	}
 
+	func renameCategory(from oldName: String, to newName: String) throws {
+		guard let object = try StoreSupport.category(named: oldName) else { throw StoreError.categoryNotFound }
+		guard oldName != newName else { return }
+		guard try StoreSupport.category(named: newName) == nil else { throw StoreError.duplicateCategory }
+		object.setValue(newName, forKey: "name")
+		try StoreSupport.save()
+	}
+
 	func migrateDefaultCategory(from oldName: String, to newName: String) throws {
 		guard oldName != newName, let oldCategory = try StoreSupport.category(named: oldName) else { return }
 		if let newCategory = try StoreSupport.category(named: newName) {

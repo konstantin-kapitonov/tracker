@@ -48,3 +48,23 @@
 "weekday.short.friday" = "Пт";
 "weekday.short.saturday" = "Сб";
 "weekday.short.sunday" = "Вс";
+
+// MARK: - Категории
+
+"category.empty" = "Привычки и события можно\nобъединить по смыслу";
+"category.add" = "Добавить категорию";
+"category.new" = "Новая категория";
+"category.placeholder" = "Введите название категории";
+"category.duplicate" = "Категория с таким названием уже существует";
+"category.error" = "Не удалось сохранить или загрузить категории";
+
+"category.edit" = "Редактировать";
+"category.edit_title" = "Редактирование категории";
+"category.delete" = "Удалить";
+"category.delete_confirmation" = "Эта категория точно не нужна?";
+
+// MARK: - Онбординг
+
+"onboarding.first" = "Отслеживайте только\nто, что хотите";
+"onboarding.second" = "Даже если это\nне литры воды и йога";
+"onboarding.finish" = "Вот это технологии!";

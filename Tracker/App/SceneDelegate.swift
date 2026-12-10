@@ -16,7 +16,15 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 		guard let windowScene = scene as? UIWindowScene else { return }
 
 		let window = UIWindow(windowScene: windowScene)
-		window.rootViewController = MainTabBarController()
+		if UserDefaults.standard.bool(forKey: OnboardingViewController.completedKey) {
+			window.rootViewController = MainTabBarController()
+		} else {
+			let onboarding = OnboardingViewController()
+			onboarding.onFinish = { [weak window] in
+				window?.rootViewController = MainTabBarController()
+			}
+			window.rootViewController = onboarding
+		}
 		self.window = window
 		window.makeKeyAndVisible()
 	}
