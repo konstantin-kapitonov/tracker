@@ -19,14 +19,18 @@
 "habit.name_placeholder" = "Введите название трекера";
 "habit.name_limit" = "Ограничение 38 символов";
 "habit.category" = "Категория";
-"habit.default_category" = "Новые привычки";
+"habit.default_category" = "Важное";
 "habit.schedule" = "Расписание";
+"habit.emoji" = "Emoji";
+"habit.color" = "Цвет";
+"habit.color_accessibility" = "Цвет %ld";
 "habit.cancel" = "Отменить";
 "habit.create" = "Создать";
 
 // MARK: - Расписание
 
 "schedule.done" = "Готово";
+"schedule.every_day" = "Каждый день";
 
 // MARK: - Дни недели
 
@@ -37,3 +41,10 @@
 "weekday.friday" = "Пятница";
 "weekday.saturday" = "Суббота";
 "weekday.sunday" = "Воскресенье";
+"weekday.short.monday" = "Пн";
+"weekday.short.tuesday" = "Вт";
+"weekday.short.wednesday" = "Ср";
+"weekday.short.thursday" = "Чт";
+"weekday.short.friday" = "Пт";
+"weekday.short.saturday" = "Сб";
+"weekday.short.sunday" = "Вс";

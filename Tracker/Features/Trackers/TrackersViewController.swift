@@ -46,6 +46,9 @@ final class TrackersViewController: UIViewController {
 	
 	private var categories: [TrackerCategory] = []
 	private var completedTrackers: [TrackerRecord] = []
+    private var trackerStore: TrackerStore?
+    private var categoryStore: TrackerCategoryStore?
+    private var recordStore: TrackerRecordStore?
     private var currentDate: Date = Date()
     private var visibleCategories: [TrackerCategory] = []
     private let defaultCategoryName = NSLocalizedString("habit.default_category", comment: "Категория новых привычек")
@@ -62,7 +65,7 @@ final class TrackersViewController: UIViewController {
         setupSearch()
         setupEmptyState()
         setupCollectionView()
-        categories = [TrackerCategory(name: defaultCategoryName, trackers: [])]
+        setupStores()
         updateVisibleTrackers()
     }
 
@@ -182,6 +185,48 @@ final class TrackersViewController: UIViewController {
 
     // MARK: - Actions and tracker state
 
+    private func setupStores() {
+        do {
+            let trackerStore = try TrackerStore()
+            let categoryStore = try TrackerCategoryStore()
+            let recordStore = try TrackerRecordStore()
+            try categoryStore.migrateDefaultCategory(from: "Новые привычки", to: defaultCategoryName)
+            let savedCategories = try categoryStore.fetchCategories()
+            let savedRecords = try recordStore.fetchRecords()
+            if !savedCategories.contains(where: { $0.name == defaultCategoryName }) {
+                try categoryStore.addCategory(named: defaultCategoryName)
+            }
+            categories = savedCategories
+            completedTrackers = savedRecords
+            categoryStore.onChange = { [weak self] result in
+                guard let self else { return }
+                switch result {
+                case .success(let categories):
+                    self.categories = categories
+                    self.updateVisibleTrackers()
+                case .failure(let error):
+                    NSLog("Не удалось обновить категории: %@", String(describing: error))
+                }
+            }
+            recordStore.onChange = { [weak self] result in
+                guard let self else { return }
+                switch result {
+                case .success(let records):
+                    self.completedTrackers = records
+                    self.collectionView.reloadData()
+                case .failure(let error):
+                    NSLog("Не удалось обновить отметки выполнения: %@", String(describing: error))
+                }
+            }
+            self.trackerStore = trackerStore
+            self.categoryStore = categoryStore
+            self.recordStore = recordStore
+        } catch {
+            addButton.isEnabled = false
+            NSLog("Не удалось загрузить данные: %@", String(describing: error))
+        }
+    }
+
     @objc private func filtersChanged() {
         currentDate = datePicker.date
         updateVisibleTrackers()
@@ -190,12 +235,8 @@ final class TrackersViewController: UIViewController {
     @objc private func showNewHabit() {
         let controller = NewHabitViewController()
         controller.onCreate = { [weak self] tracker in
-            guard let self else { return }
-            self.categories = self.categories.map { category in
-                guard category.name == self.defaultCategoryName else { return category }
-                return TrackerCategory(name: category.name, trackers: category.trackers + [tracker])
-            }
-            self.updateVisibleTrackers()
+            guard let self, let trackerStore = self.trackerStore else { throw StoreError.trackerNotFound }
+            try trackerStore.addTracker(tracker, toCategoryNamed: self.defaultCategoryName)
         }
         let navigation = UINavigationController(rootViewController: controller)
         present(navigation, animated: true)
@@ -218,12 +259,20 @@ final class TrackersViewController: UIViewController {
     private func toggleCompletion(for tracker: Tracker) {
         let calendar = Calendar.current
         guard calendar.startOfDay(for: currentDate) <= calendar.startOfDay(for: Date()) else { return }
-        if let index = completedTrackers.firstIndex(where: { $0.trackerID == tracker.id && calendar.isDate($0.date, inSameDayAs: currentDate) }) {
-            completedTrackers.remove(at: index)
-        } else {
-            completedTrackers.append(TrackerRecord(trackerID: tracker.id, date: calendar.startOfDay(for: currentDate)))
+        guard let recordStore else { return }
+        do {
+            if let index = completedTrackers.firstIndex(where: { $0.trackerID == tracker.id && calendar.isDate($0.date, inSameDayAs: currentDate) }) {
+                try recordStore.deleteRecord(completedTrackers[index])
+                completedTrackers.remove(at: index)
+            } else {
+                let record = TrackerRecord(trackerID: tracker.id, date: calendar.startOfDay(for: currentDate))
+                try recordStore.addRecord(record)
+                completedTrackers.append(record)
+            }
+            collectionView.reloadData()
+        } catch {
+            NSLog("Не удалось изменить отметку выполнения: %@", String(describing: error))
         }
-        collectionView.reloadData()
     }
 
 }

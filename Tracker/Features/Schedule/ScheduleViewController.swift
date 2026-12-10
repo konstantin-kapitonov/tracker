@@ -120,9 +120,8 @@ extension ScheduleViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "WeekdayCell", for: indexPath)
         let day = Weekday.allCases[indexPath.row]
-        let keys = ["weekday.monday", "weekday.tuesday", "weekday.wednesday", "weekday.thursday", "weekday.friday", "weekday.saturday", "weekday.sunday"]
         var content = cell.defaultContentConfiguration()
-        content.text = NSLocalizedString(keys[indexPath.row], comment: "День недели")
+        content.text = day.fullName
         content.textProperties.color = .ypBlack
         cell.contentConfiguration = content
         cell.backgroundColor = .ypBackground
