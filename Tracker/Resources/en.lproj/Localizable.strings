@@ -14,6 +14,12 @@
 // MARK: - Statistics
 
 "statistics.title" = "Statistics";
+"statistics.empty" = "Nothing to analyze yet";
+"statistics.best_streak" = "Longest streak";
+"statistics.perfect_days" = "Perfect days";
+"statistics.completed" = "Trackers completed";
+"statistics.average" = "Daily average";
+"statistics.error" = "Couldn’t load statistics";
 
 // MARK: - New habit
 

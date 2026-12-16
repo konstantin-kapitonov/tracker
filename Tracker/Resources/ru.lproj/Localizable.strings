@@ -14,6 +14,12 @@
 // MARK: - Экран статистики
 
 "statistics.title" = "Статистика";
+"statistics.empty" = "Анализировать пока нечего";
+"statistics.best_streak" = "Лучший период";
+"statistics.perfect_days" = "Идеальные дни";
+"statistics.completed" = "Трекеров завершено";
+"statistics.average" = "Среднее значение";
+"statistics.error" = "Не удалось загрузить статистику";
 
 // MARK: - Создание привычки
 
