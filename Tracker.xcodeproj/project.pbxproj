@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		ABCCEF1088100AA100000001 /* AppMetricaCore in Frameworks */ = {isa = PBXBuildFile; productRef = ABCCEF1088100AA100000002 /* AppMetricaCore */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		A2FCAD11308E186F004F1416 /* Tracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -36,6 +40,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				ABCCEF1088100AA100000001 /* AppMetricaCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -78,6 +83,7 @@
 			);
 			name = Tracker;
 			packageProductDependencies = (
+				ABCCEF1088100AA100000002 /* AppMetricaCore */,
 			);
 			productName = Tracker;
 			productReference = A2FCAD11308E186F004F1416 /* Tracker.app */;
@@ -107,6 +113,9 @@
 			);
 			mainGroup = A2FCAD08308E186F004F1416;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				ABCCEF1088100AA100000003 /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A2FCAD12308E186F004F1416 /* Products */;
 			projectDirPath = "";
@@ -351,6 +360,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		ABCCEF1088100AA100000003 /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/appmetrica/appmetrica-sdk-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 7.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		ABCCEF1088100AA100000002 /* AppMetricaCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = ABCCEF1088100AA100000003 /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */;
+			productName = AppMetricaCore;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A2FCAD09308E186F004F1416 /* Project object */;
 }

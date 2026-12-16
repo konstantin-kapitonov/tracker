@@ -13,7 +13,7 @@ final class TrackersViewController: UIViewController {
     private enum Constants {
         static let addButtonSize: CGFloat = 42
         static let titleFontSize: CGFloat = 34
-        static let titleLeadingInset: CGFloat = 10
+        static let titleLeadingInset: CGFloat = 16
         static let titleTopInset: CGFloat = 1
         static let searchIconLeadingInset: CGFloat = 8
         static let searchIconSize: CGFloat = 16
@@ -21,7 +21,8 @@ final class TrackersViewController: UIViewController {
         static let searchHeight: CGFloat = 36
         static let searchFontSize: CGFloat = 17
         static let searchCornerRadius: CGFloat = 10
-        static let searchTrailingInset: CGFloat = 10
+        static let searchTrailingInset: CGFloat = 16
+        static let searchSpacing: CGFloat = 6
         static let searchTopInset: CGFloat = 7
         static let emptyLabelFontSize: CGFloat = 12
         static let emptyStateSpacing: CGFloat = 8
@@ -40,8 +41,9 @@ final class TrackersViewController: UIViewController {
 	private let addButton = UIButton(type: .system)
     private let datePicker = UIDatePicker()
     private let titleLabel = UILabel()
-    private let searchField = UITextField()
-	private let emptyImageView = UIImageView(image: UIImage.emptyTrackers)
+    private let searchField = UISearchTextField()
+    private let cancelSearchButton = UIButton(type: .system)
+    private let emptyImageView = UIImageView()
     private let emptyLabel = UILabel()
 	
 	private var categories: [TrackerCategory] = []
@@ -63,10 +65,20 @@ final class TrackersViewController: UIViewController {
         setupNavigation()
         setupTitle()
         setupSearch()
-        setupEmptyState()
         setupCollectionView()
+        setupEmptyState()
         setupStores()
         updateVisibleTrackers()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        AnalyticsService.report(.open)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        AnalyticsService.report(.close)
     }
 
     // MARK: - Setup
@@ -85,7 +97,7 @@ final class TrackersViewController: UIViewController {
         datePicker.preferredDatePickerStyle = .compact
         datePicker.locale = Locale(identifier: "ru_RU")
         datePicker.date = currentDate
-        datePicker.addTarget(self, action: #selector(filtersChanged), for: .valueChanged)
+        datePicker.addTarget(self, action: #selector(dateChanged), for: .valueChanged)
 
         let addItem = UIBarButtonItem(customView: addButton)
         let dateItem = UIBarButtonItem(customView: datePicker)
@@ -130,14 +142,30 @@ final class TrackersViewController: UIViewController {
         searchField.layer.cornerRadius = Constants.searchCornerRadius
         searchField.leftView = searchIconContainer
 		searchField.leftViewMode = .always
-        searchField.translatesAutoresizingMaskIntoConstraints = false
+        searchField.clearButtonMode = .whileEditing
+        searchField.returnKeyType = .search
+        searchField.addTarget(self, action: #selector(updateVisibleTrackers), for: .editingChanged)
+        searchField.addTarget(self, action: #selector(finishSearch), for: .editingDidEndOnExit)
+        searchField.addTarget(self, action: #selector(beginSearch), for: .editingDidBegin)
+        searchField.addTarget(self, action: #selector(updateCancelButton), for: .editingDidEnd)
 
-        view.addSubview(searchField)
+        cancelSearchButton.setTitle(NSLocalizedString("trackers.cancel_search", comment: "Отмена поиска"), for: .normal)
+        cancelSearchButton.titleLabel?.font = .systemFont(ofSize: Constants.searchFontSize)
+        cancelSearchButton.tintColor = .ypBlue
+        cancelSearchButton.setContentHuggingPriority(.required, for: .horizontal)
+        cancelSearchButton.setContentCompressionResistancePriority(UILayoutPriority(999), for: .horizontal)
+        cancelSearchButton.addTarget(self, action: #selector(cancelSearch), for: .touchUpInside)
+        cancelSearchButton.isHidden = true
+
+        let searchRow = UIStackView(arrangedSubviews: [searchField, cancelSearchButton])
+        searchRow.spacing = Constants.searchSpacing
+        searchRow.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(searchRow)
 
         NSLayoutConstraint.activate([
-			searchField.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
-            searchField.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -Constants.searchTrailingInset),
-            searchField.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: Constants.searchTopInset),
+            searchRow.leadingAnchor.constraint(equalTo: titleLabel.leadingAnchor),
+            searchRow.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -Constants.searchTrailingInset),
+            searchRow.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: Constants.searchTopInset),
             searchField.heightAnchor.constraint(equalToConstant: Constants.searchHeight)
         ])
     }
@@ -146,7 +174,6 @@ final class TrackersViewController: UIViewController {
         emptyImageView.contentMode = .scaleAspectFit
         emptyImageView.translatesAutoresizingMaskIntoConstraints = false
 
-        emptyLabel.text = NSLocalizedString("trackers.empty", comment: "Пустой список трекеров")
         emptyLabel.font = .systemFont(ofSize: Constants.emptyLabelFontSize, weight: .medium)
         emptyLabel.textColor = UIColor.ypBlack
         emptyLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -163,12 +190,13 @@ final class TrackersViewController: UIViewController {
             emptyImageView.widthAnchor.constraint(equalToConstant: Constants.emptyImageSize),
             emptyImageView.heightAnchor.constraint(equalToConstant: Constants.emptyImageSize),
             stackView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            stackView.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+            stackView.centerYAnchor.constraint(equalTo: collectionView.centerYAnchor)
         ])
     }
 
     private func setupCollectionView() {
         collectionView.backgroundColor = .clear
+        collectionView.keyboardDismissMode = .onDrag
         collectionView.dataSource = self
         collectionView.delegate = self
         collectionView.register(TrackerCell.self, forCellWithReuseIdentifier: TrackerCell.reuseIdentifier)
@@ -224,12 +252,35 @@ final class TrackersViewController: UIViewController {
         }
     }
 
-    @objc private func filtersChanged() {
+    @objc private func dateChanged() {
+        AnalyticsService.report(.click(.date))
         currentDate = datePicker.date
         updateVisibleTrackers()
     }
 
+    @objc private func beginSearch() {
+        AnalyticsService.report(.click(.search))
+        updateCancelButton()
+    }
+
+    @objc private func updateCancelButton() {
+        cancelSearchButton.isHidden = !searchField.isEditing && !searchField.hasText
+    }
+
+    @objc private func cancelSearch() {
+        AnalyticsService.report(.click(.cancelSearch))
+        searchField.text = nil
+        finishSearch()
+        updateCancelButton()
+        updateVisibleTrackers()
+    }
+
+    @objc private func finishSearch() {
+        searchField.resignFirstResponder()
+    }
+
     @objc private func showNewHabit() {
+        AnalyticsService.report(.click(.addTrack))
         let controller = NewHabitViewController()
         controller.onCreate = { [weak self] tracker, category in
             guard let self, let trackerStore = self.trackerStore else { throw StoreError.trackerNotFound }
@@ -239,14 +290,22 @@ final class TrackersViewController: UIViewController {
         present(navigation, animated: true)
     }
 
-    private func updateVisibleTrackers() {
+    @objc private func updateVisibleTrackers() {
         let calendarDay = Calendar.current.component(.weekday, from: currentDate)
         let weekday = Weekday(rawValue: calendarDay)
+        let query = searchField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         visibleCategories = categories.compactMap { category in
             let trackers = category.trackers.filter { tracker in
-                tracker.schedule.isEmpty || weekday.map { tracker.schedule.contains($0) } == true
+                let matchesDay = tracker.schedule.isEmpty || weekday.map { tracker.schedule.contains($0) } == true
+                return matchesDay && (query.isEmpty || tracker.name.localizedCaseInsensitiveContains(query))
             }
             return trackers.isEmpty ? nil : TrackerCategory(name: category.name, trackers: trackers)
+        }
+        if visibleCategories.isEmpty {
+            emptyImageView.image = query.isEmpty ? .emptyTrackers : .searchEmpty
+            emptyLabel.text = query.isEmpty
+                ? NSLocalizedString("trackers.empty", comment: "Пустой список трекеров")
+                : NSLocalizedString("trackers.search_empty", comment: "Нет совпадений при поиске")
         }
         emptyState.isHidden = !visibleCategories.isEmpty
         collectionView.isHidden = visibleCategories.isEmpty
@@ -261,10 +320,12 @@ final class TrackersViewController: UIViewController {
             if let index = completedTrackers.firstIndex(where: { $0.trackerID == tracker.id && calendar.isDate($0.date, inSameDayAs: currentDate) }) {
                 try recordStore.deleteRecord(completedTrackers[index])
                 completedTrackers.remove(at: index)
+                AnalyticsService.report(.click(.untrack))
             } else {
                 let record = TrackerRecord(trackerID: tracker.id, date: calendar.startOfDay(for: currentDate))
                 try recordStore.addRecord(record)
                 completedTrackers.append(record)
+                AnalyticsService.report(.click(.track))
             }
             collectionView.reloadData()
         } catch {

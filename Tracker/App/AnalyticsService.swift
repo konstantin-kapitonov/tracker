@@ -1,0 +1,51 @@
+//
+//  AnalyticsService.swift
+//  Tracker
+//
+//  Created by Капитонов Константин on 16.12.2026.
+//
+
+import AppMetricaCore
+import Foundation
+
+enum AnalyticsService {
+    enum Event {
+        case open
+        case close
+        case click(Item)
+    }
+
+    enum Item: String {
+        case addTrack = "add_track"
+        case track
+        case untrack
+        case date
+        case search
+        case cancelSearch = "cancel_search"
+    }
+
+    static func activate() {
+        guard let configuration = AppMetricaConfiguration(apiKey: Secrets.appMetricaAPIKey) else {
+            NSLog("Не удалось создать конфигурацию AppMetrica")
+            return
+        }
+        AppMetrica.activate(with: configuration)
+    }
+
+    static func report(_ event: Event) {
+        let name: String
+        var parameters = ["screen": "Main"]
+        switch event {
+        case .open:
+            name = "open"
+        case .close:
+            name = "close"
+        case .click(let item):
+            name = "click"
+            parameters["item"] = item.rawValue
+        }
+        AppMetrica.reportEvent(name: name, parameters: parameters) { error in
+            NSLog("Ошибка отправки события AppMetrica %@: %@", name, error.localizedDescription)
+        }
+    }
+}

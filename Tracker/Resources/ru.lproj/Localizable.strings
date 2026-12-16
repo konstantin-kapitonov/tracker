@@ -2,6 +2,8 @@
 
 "trackers.title" = "Трекеры";
 "trackers.search" = "Поиск";
+"trackers.cancel_search" = "Отменить";
+"trackers.search_empty" = "Ничего не найдено";
 "trackers.empty" = "Что будем отслеживать?";
 
 // MARK: - Карточка трекера
