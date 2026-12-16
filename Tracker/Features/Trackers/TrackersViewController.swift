@@ -280,10 +280,18 @@ final class TrackersViewController: UIViewController {
 
     @objc private func showNewHabit() {
         AnalyticsService.report(.click(.addTrack))
-        let controller = NewHabitViewController()
-        controller.onCreate = { [weak self] tracker, category in
-            guard let self, let trackerStore = self.trackerStore else { throw StoreError.trackerNotFound }
-            try trackerStore.addTracker(tracker, toCategoryNamed: category)
+        showHabitForm()
+    }
+
+    private func showHabitForm(editing context: NewHabitViewController.EditingContext? = nil) {
+        guard let trackerStore else { return }
+        let controller = NewHabitViewController(editingContext: context)
+        controller.onSave = { tracker, category in
+            if context != nil {
+                try trackerStore.updateTracker(tracker, inCategoryNamed: category)
+            } else {
+                try trackerStore.addTracker(tracker, toCategoryNamed: category)
+            }
         }
         let navigation = UINavigationController(rootViewController: controller)
         present(navigation, animated: true)
@@ -334,6 +342,56 @@ final class TrackersViewController: UIViewController {
 
 }
 
+// MARK: - Tracker actions
+
+private extension TrackersViewController {
+    func menu(for tracker: Tracker) -> UIMenu {
+        let edit = UIAction(title: NSLocalizedString("tracker.edit", comment: "Редактировать трекер")) { [weak self] _ in
+            self?.editTracker(tracker)
+        }
+        let delete = UIAction(title: NSLocalizedString("tracker.delete", comment: "Удалить трекер"), attributes: .destructive) { [weak self] _ in
+            self?.confirmDeletion(of: tracker)
+        }
+        return UIMenu(children: [edit, delete])
+    }
+
+    func editTracker(_ tracker: Tracker) {
+        guard let category = categories.first(where: { $0.trackers.contains { $0.id == tracker.id } }) else { return }
+        AnalyticsService.report(.click(.edit))
+        let count = completedTrackers.filter { $0.trackerID == tracker.id }.count
+        showHabitForm(editing: .init(tracker: tracker, category: category.name, completedDays: count))
+    }
+
+    func confirmDeletion(of tracker: Tracker) {
+        let message = NSLocalizedString("tracker.delete_confirmation", comment: "Подтверждение удаления трекера")
+        let alert = UIAlertController(title: nil, message: message, preferredStyle: .actionSheet)
+        let deleteTitle = NSLocalizedString("tracker.delete", comment: "Удалить трекер")
+        alert.addAction(UIAlertAction(title: deleteTitle, style: .destructive) { [weak self] _ in
+            self?.deleteTracker(tracker)
+        })
+        alert.addAction(UIAlertAction(title: NSLocalizedString("habit.cancel", comment: "Отменить"), style: .cancel))
+        if let popover = alert.popoverPresentationController {
+            popover.sourceView = view
+            popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+            popover.permittedArrowDirections = []
+        }
+        present(alert, animated: true)
+    }
+
+    func deleteTracker(_ tracker: Tracker) {
+        guard let trackerStore else { return }
+        do {
+            try trackerStore.deleteTracker(id: tracker.id)
+            AnalyticsService.report(.click(.delete))
+        } catch {
+            let title = NSLocalizedString("tracker.error", comment: "Ошибка сохранения")
+            let alert = UIAlertController(title: title, message: nil, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            present(alert, animated: true)
+        }
+    }
+}
+
 // MARK: - UICollectionViewDataSource and UICollectionViewDelegateFlowLayout
 
 extension TrackersViewController: UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
@@ -347,6 +405,7 @@ extension TrackersViewController: UICollectionViewDataSource, UICollectionViewDe
         let completed = records.contains { Calendar.current.isDate($0.date, inSameDayAs: currentDate) }
         let canComplete = Calendar.current.startOfDay(for: currentDate) <= Calendar.current.startOfDay(for: Date())
         cell.configure(tracker: tracker, count: records.count, completed: completed, canComplete: canComplete)
+        cell.menuProvider = { [weak self] in self?.menu(for: tracker) }
         cell.onCompletionTap = { [weak self] in self?.toggleCompletion(for: tracker) }
         return cell
     }

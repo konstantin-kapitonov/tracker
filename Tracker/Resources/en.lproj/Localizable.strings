@@ -69,3 +69,12 @@
 "onboarding.first" = "Track only what\nyou want to track";
 "onboarding.second" = "Even if it’s not\nwater or yoga";
 "onboarding.finish" = "Now that’s tech!";
+
+// MARK: - Tracker actions
+
+"tracker.edit" = "Edit";
+"tracker.delete" = "Delete";
+"tracker.delete_confirmation" = "Are you sure you want to delete this tracker?";
+"tracker.error" = "Couldn’t save changes.";
+"habit.edit_title" = "Edit Habit";
+"habit.save" = "Save";

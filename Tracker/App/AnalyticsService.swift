@@ -19,6 +19,8 @@ enum AnalyticsService {
         case addTrack = "add_track"
         case track
         case untrack
+        case edit
+        case delete
         case date
         case search
         case cancelSearch = "cancel_search"

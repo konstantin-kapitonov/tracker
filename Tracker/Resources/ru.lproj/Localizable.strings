@@ -70,3 +70,12 @@
 "onboarding.first" = "Отслеживайте только\nто, что хотите";
 "onboarding.second" = "Даже если это\nне литры воды и йога";
 "onboarding.finish" = "Вот это технологии!";
+
+// MARK: - Действия с трекером
+
+"tracker.edit" = "Редактировать";
+"tracker.delete" = "Удалить";
+"tracker.delete_confirmation" = "Уверены, что хотите удалить трекер?";
+"tracker.error" = "Не удалось сохранить изменения";
+"habit.edit_title" = "Редактирование привычки";
+"habit.save" = "Сохранить";

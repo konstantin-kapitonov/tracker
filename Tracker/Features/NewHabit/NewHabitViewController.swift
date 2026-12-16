@@ -43,7 +43,14 @@ final class NewHabitViewController: UIViewController {
 
     // MARK: - Properties
 
-    var onCreate: ((Tracker, String) throws -> Void)?
+    struct EditingContext {
+        let tracker: Tracker
+        let category: String
+        let completedDays: Int
+    }
+
+    private let editingContext: EditingContext?
+    var onSave: ((Tracker, String) throws -> Void)?
     private var selectedCategory: String?
 
     private let emojis = ["🙂", "😍", "🌺", "🐶", "❤️", "😱", "😇", "😡", "🥶", "🤔", "🙌", "🍔", "🥦", "🏓", "🥇", "🎸", "🏝️", "😪"]
@@ -123,10 +130,12 @@ final class NewHabitViewController: UIViewController {
         return button
     }()
 
-    private lazy var createButton: UIButton = {
+    private lazy var saveButton: UIButton = {
         let button = UIButton(type: .system)
         var configuration = UIButton.Configuration.plain()
-        configuration.title = NSLocalizedString("habit.create", comment: "Создать трекер")
+        configuration.title = editingContext == nil
+            ? NSLocalizedString("habit.create", comment: "Создать трекер")
+            : NSLocalizedString("habit.save", comment: "Сохранить изменения")
         configuration.baseForegroundColor = .ypWhite
         configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
             var attributes = attributes
@@ -141,12 +150,12 @@ final class NewHabitViewController: UIViewController {
             configuration?.background.backgroundColor = button.isEnabled ? .ypBlack : .ypGray
             button.configuration = configuration
         }
-        button.addTarget(self, action: #selector(create), for: .touchUpInside)
+        button.addTarget(self, action: #selector(saveHabit), for: .touchUpInside)
         return button
     }()
 
     private lazy var buttonsStack: UIStackView = {
-        let stack = UIStackView(arrangedSubviews: [cancelButton, createButton])
+        let stack = UIStackView(arrangedSubviews: [cancelButton, saveButton])
         stack.axis = .horizontal
         stack.distribution = .fillEqually
         stack.spacing = Constants.buttonSpacing
@@ -159,9 +168,31 @@ final class NewHabitViewController: UIViewController {
 
     // MARK: - Lifecycle
 
+    init(editingContext: EditingContext? = nil) {
+        self.editingContext = editingContext
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        nil
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = NSLocalizedString("habit.title", comment: "Заголовок создания привычки")
+        if let editingContext {
+            title = NSLocalizedString("habit.edit_title", comment: "Редактирование привычки")
+            let tracker = editingContext.tracker
+            nameField.text = tracker.name
+            selectedCategory = editingContext.category
+            schedule = tracker.schedule
+            selectedEmojiIndex = emojis.firstIndex(of: tracker.emoji)
+            selectedColorIndex = colors.firstIndex {
+                $0.resolvedColor(with: traitCollection) == tracker.color.resolvedColor(with: traitCollection)
+            }
+        } else {
+            title = NSLocalizedString("habit.title", comment: "Заголовок создания привычки")
+        }
         view.backgroundColor = .ypWhite
         setupScrollView()
         setupNameField()
@@ -169,7 +200,7 @@ final class NewHabitViewController: UIViewController {
         setupOptions()
         setupSelections()
         setupButtons()
-        updateCreateButton()
+        updateSaveButton()
     }
 
     // MARK: - Setup
@@ -213,9 +244,24 @@ final class NewHabitViewController: UIViewController {
     }
 
     private func setupNameField() {
+        var topAnchor = formView.topAnchor
+        if let editingContext {
+            let countLabel = UILabel()
+            let format = NSLocalizedString("tracker.completed_days", comment: "Количество дней выполнения трекера")
+            countLabel.text = String.localizedStringWithFormat(format, editingContext.completedDays)
+            countLabel.font = .systemFont(ofSize: 32, weight: .bold)
+            countLabel.textColor = .ypBlack
+            countLabel.translatesAutoresizingMaskIntoConstraints = false
+            formView.addSubview(countLabel)
+            NSLayoutConstraint.activate([
+                countLabel.topAnchor.constraint(equalTo: topAnchor, constant: Constants.topInset),
+                countLabel.centerXAnchor.constraint(equalTo: formView.centerXAnchor)
+            ])
+            topAnchor = countLabel.bottomAnchor
+        }
         formView.addSubview(nameField)
         NSLayoutConstraint.activate([
-            nameField.topAnchor.constraint(equalTo: formView.topAnchor, constant: Constants.topInset),
+            nameField.topAnchor.constraint(equalTo: topAnchor, constant: Constants.topInset),
             nameField.leadingAnchor.constraint(equalTo: formView.leadingAnchor, constant: Constants.horizontalInset),
             nameField.trailingAnchor.constraint(equalTo: formView.trailingAnchor, constant: -Constants.horizontalInset),
             nameField.heightAnchor.constraint(equalToConstant: Constants.fieldHeight)
@@ -280,9 +326,9 @@ final class NewHabitViewController: UIViewController {
 
     // MARK: - State and actions
 
-    private func updateCreateButton() {
+    private func updateSaveButton() {
         let name = (nameField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        createButton.isEnabled = !name.isEmpty && selectedCategory != nil && !schedule.isEmpty && selectedEmojiIndex != nil && selectedColorIndex != nil
+        saveButton.isEnabled = !name.isEmpty && selectedCategory != nil && !schedule.isEmpty && selectedEmojiIndex != nil && selectedColorIndex != nil
     }
 
     @objc private func nameChanged() {
@@ -292,7 +338,7 @@ final class NewHabitViewController: UIViewController {
             nameField.text = String(text.prefix(Constants.nameCharacterLimit))
         }
         updateLimitWarning(isVisible: text.count >= Constants.nameCharacterLimit)
-        updateCreateButton()
+        updateSaveButton()
     }
 
     private func updateLimitWarning(isVisible: Bool) {
@@ -308,12 +354,12 @@ final class NewHabitViewController: UIViewController {
             let controller = CategoryViewController(viewModel: viewModel)
             controller.onSelectionChanged = { [weak self] name in
                 self?.selectedCategory = name
-                self?.updateCreateButton()
+                self?.updateSaveButton()
                 self?.optionsTable.reloadRows(at: [IndexPath(row: Option.category.rawValue, section: 0)], with: .none)
             }
             controller.onSelect = { [weak self] name in
                 self?.selectedCategory = name
-                self?.updateCreateButton()
+                self?.updateSaveButton()
                 self?.optionsTable.reloadRows(at: [IndexPath(row: Option.category.rawValue, section: 0)], with: .none)
             }
             navigationController?.pushViewController(controller, animated: true)
@@ -327,21 +373,30 @@ final class NewHabitViewController: UIViewController {
         let controller = ScheduleViewController(selectedDays: schedule)
         controller.onDone = { [weak self] days in
             self?.schedule = days
-            self?.updateCreateButton()
+            self?.updateSaveButton()
             self?.optionsTable.reloadRows(at: [IndexPath(row: Option.schedule.rawValue, section: 0)], with: .none)
         }
         navigationController?.pushViewController(controller, animated: true)
     }
 
-    @objc private func create() {
+    @objc private func saveHabit() {
         let name = (nameField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, let category = selectedCategory, !schedule.isEmpty, let emojiIndex = selectedEmojiIndex, let colorIndex = selectedColorIndex else { return }
-        guard let onCreate else { return }
+        guard let onSave else { return }
+        let tracker = Tracker(
+            id: editingContext?.tracker.id ?? UUID(),
+            name: name,
+            color: colors[colorIndex],
+            emoji: emojis[emojiIndex],
+            schedule: schedule
+        )
         do {
-            try onCreate(Tracker(id: UUID(), name: name, color: colors[colorIndex], emoji: emojis[emojiIndex], schedule: schedule), category)
+            try onSave(tracker, category)
             dismiss(animated: true)
         } catch {
-            NSLog("Не удалось сохранить привычку: %@", String(describing: error))
+            let alert = UIAlertController(title: NSLocalizedString("tracker.error", comment: "Ошибка сохранения"), message: nil, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            present(alert, animated: true)
         }
     }
 }
@@ -372,7 +427,7 @@ extension NewHabitViewController: UICollectionViewDataSource, UICollectionViewDe
             selectedColorIndex = indexPath.item
         }
         collectionView.reloadData()
-        updateCreateButton()
+        updateSaveButton()
     }
 
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {

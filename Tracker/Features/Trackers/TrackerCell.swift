@@ -35,6 +35,7 @@ final class TrackerCell: UICollectionViewCell {
     private let nameLabel = UILabel()
     private let countLabel = UILabel()
     private let completionButton = UIButton(type: .custom)
+    var menuProvider: (() -> UIMenu?)?
     var onCompletionTap: (() -> Void)?
 
     // MARK: - Lifecycle
@@ -60,6 +61,7 @@ final class TrackerCell: UICollectionViewCell {
         card.layer.cornerRadius = Constants.cardCornerRadius
         card.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(card)
+        card.addInteraction(UIContextMenuInteraction(delegate: self))
     }
 
     private func setupEmojiLabel() {
@@ -121,6 +123,7 @@ final class TrackerCell: UICollectionViewCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
+        menuProvider = nil
         onCompletionTap = nil
     }
 
@@ -143,4 +146,14 @@ final class TrackerCell: UICollectionViewCell {
     // MARK: - Actions
 
     @objc private func didTapCompletion() { onCompletionTap?() }
+}
+
+extension TrackerCell: UIContextMenuInteractionDelegate {
+    func contextMenuInteraction(
+        _ interaction: UIContextMenuInteraction,
+        configurationForMenuAtLocation location: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        guard let menu = menuProvider?() else { return nil }
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in menu }
+    }
 }
