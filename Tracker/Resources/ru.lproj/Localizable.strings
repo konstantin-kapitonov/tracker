@@ -6,6 +6,14 @@
 "trackers.search_empty" = "Ничего не найдено";
 "trackers.empty" = "Что будем отслеживать?";
 
+// MARK: - Фильтры
+
+"filters.title" = "Фильтры";
+"filters.all" = "Все трекеры";
+"filters.today" = "Трекеры на сегодня";
+"filters.completed" = "Завершённые";
+"filters.incomplete" = "Незавершённые";
+
 // MARK: - Карточка трекера
 
 "tracker.mark_completed" = "Отметить выполненным";

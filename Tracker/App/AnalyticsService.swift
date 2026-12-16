@@ -18,6 +18,7 @@ enum AnalyticsService {
     enum Item: String {
         case addTrack = "add_track"
         case track
+        case filter
         case untrack
         case edit
         case delete
@@ -46,6 +47,10 @@ enum AnalyticsService {
             name = "click"
             parameters["item"] = item.rawValue
         }
+        parameters["event"] = name
+        #if DEBUG
+        NSLog("AppMetrica: %@", parameters as NSDictionary)
+        #endif
         AppMetrica.reportEvent(name: name, parameters: parameters) { error in
             NSLog("Ошибка отправки события AppMetrica %@: %@", name, error.localizedDescription)
         }

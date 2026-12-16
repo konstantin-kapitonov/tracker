@@ -33,12 +33,17 @@ final class TrackersViewController: UIViewController {
         static let collectionItemSpacing: CGFloat = 9
         static let collectionLineSpacing: CGFloat = 16
         static let collectionItemHeight: CGFloat = 132
+        static let filterButtonHeight: CGFloat = 50
+        static let filterButtonInset: CGFloat = 16
         static let collectionHeaderHeight: CGFloat = 48
     }
 
     // MARK: - Properties
 
 	private let addButton = UIButton(type: .system)
+    private let filterButton = UIButton(type: .system)
+    private var selectedFilter = UserDefaultsService.shared.trackerFilter
+    private var completedIDs: Set<UUID> = []
     private let datePicker = UIDatePicker()
     private let titleLabel = UILabel()
     private let searchField = UISearchTextField()
@@ -67,6 +72,7 @@ final class TrackersViewController: UIViewController {
         setupSearch()
         setupCollectionView()
         setupEmptyState()
+        setupFilterButton()
         setupStores()
         updateVisibleTrackers()
     }
@@ -210,6 +216,24 @@ final class TrackersViewController: UIViewController {
         ])
     }
 
+    private func setupFilterButton() {
+        filterButton.setTitle(NSLocalizedString("filters.title", comment: "Кнопка фильтров"), for: .normal)
+        filterButton.titleLabel?.font = .systemFont(ofSize: 17)
+        filterButton.setTitleColor(.white, for: .normal)
+        filterButton.backgroundColor = .ypBlue
+        filterButton.layer.cornerRadius = 16
+        filterButton.addTarget(self, action: #selector(showFilters), for: .touchUpInside)
+        filterButton.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(filterButton)
+        NSLayoutConstraint.activate([
+            filterButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            filterButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -Constants.filterButtonInset),
+            filterButton.widthAnchor.constraint(equalToConstant: 114),
+            filterButton.heightAnchor.constraint(equalToConstant: Constants.filterButtonHeight)
+        ])
+        collectionView.contentInset.bottom = Constants.filterButtonHeight + 2 * Constants.filterButtonInset
+    }
+
     // MARK: - Actions and tracker state
 
     private func setupStores() {
@@ -237,7 +261,7 @@ final class TrackersViewController: UIViewController {
                 switch result {
                 case .success(let records):
                     self.completedTrackers = records
-                    self.collectionView.reloadData()
+                    self.updateVisibleTrackers()
                 case .failure(let error):
                     NSLog("Не удалось обновить отметки выполнения: %@", String(describing: error))
                 }
@@ -249,6 +273,26 @@ final class TrackersViewController: UIViewController {
             addButton.isEnabled = false
             NSLog("Не удалось загрузить данные: %@", String(describing: error))
         }
+    }
+
+    @objc private func showFilters() {
+        AnalyticsService.report(.click(.filter))
+        view.endEditing(true)
+        let controller = FiltersViewController(selectedFilter: selectedFilter) { [weak self] filter in
+            self?.applyFilter(filter)
+        }
+        controller.modalPresentationStyle = .pageSheet
+        present(controller, animated: true)
+    }
+
+    private func applyFilter(_ filter: TrackerFilter) {
+        if filter == .today {
+            currentDate = Date()
+            datePicker.setDate(currentDate, animated: false)
+        }
+        selectedFilter = filter.isActive ? filter : .all
+        UserDefaultsService.shared.trackerFilter = selectedFilter
+        updateVisibleTrackers()
     }
 
     @objc private func dateChanged() {
@@ -298,21 +342,24 @@ final class TrackersViewController: UIViewController {
     }
 
     @objc private func updateVisibleTrackers() {
-        let calendarDay = Calendar.current.component(.weekday, from: currentDate)
-        let weekday = Weekday(rawValue: calendarDay)
         let query = searchField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        visibleCategories = categories.compactMap { category in
-            let trackers = category.trackers.filter { tracker in
-                let matchesDay = tracker.schedule.isEmpty || weekday.map { tracker.schedule.contains($0) } == true
-                return matchesDay && (query.isEmpty || tracker.name.localizedCaseInsensitiveContains(query))
-            }
-            return trackers.isEmpty ? nil : TrackerCategory(name: category.name, trackers: trackers)
-        }
+        let result = TrackerFilterResult(
+            categories: categories,
+            records: completedTrackers,
+            date: currentDate,
+            filter: selectedFilter,
+            query: query
+        )
+        visibleCategories = result.categories
+        completedIDs = result.completedIDs
+        filterButton.isHidden = !result.hasTrackersForDay
+
         if visibleCategories.isEmpty {
-            emptyImageView.image = query.isEmpty ? .emptyTrackers : .searchEmpty
-            emptyLabel.text = query.isEmpty
-                ? NSLocalizedString("trackers.empty", comment: "Пустой список трекеров")
-                : NSLocalizedString("trackers.search_empty", comment: "Нет совпадений при поиске")
+            let noMatches = !query.isEmpty || selectedFilter.isActive
+            emptyImageView.image = noMatches ? .searchEmpty : .emptyTrackers
+            emptyLabel.text = noMatches
+                ? NSLocalizedString("trackers.search_empty", comment: "Нет совпадений при поиске")
+                : NSLocalizedString("trackers.empty", comment: "Пустой список трекеров")
         }
         emptyState.isHidden = !visibleCategories.isEmpty
         collectionView.isHidden = visibleCategories.isEmpty
@@ -334,7 +381,7 @@ final class TrackersViewController: UIViewController {
                 completedTrackers.append(record)
                 AnalyticsService.report(.click(.track))
             }
-            collectionView.reloadData()
+            updateVisibleTrackers()
         } catch {
             NSLog("Не удалось изменить отметку выполнения: %@", String(describing: error))
         }
@@ -402,7 +449,7 @@ extension TrackersViewController: UICollectionViewDataSource, UICollectionViewDe
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: TrackerCell.reuseIdentifier, for: indexPath) as! TrackerCell
         let tracker = visibleCategories[indexPath.section].trackers[indexPath.item]
         let records = completedTrackers.filter { $0.trackerID == tracker.id }
-        let completed = records.contains { Calendar.current.isDate($0.date, inSameDayAs: currentDate) }
+        let completed = completedIDs.contains(tracker.id)
         let canComplete = Calendar.current.startOfDay(for: currentDate) <= Calendar.current.startOfDay(for: Date())
         cell.configure(tracker: tracker, count: records.count, completed: completed, canComplete: canComplete)
         cell.menuProvider = { [weak self] in self?.menu(for: tracker) }

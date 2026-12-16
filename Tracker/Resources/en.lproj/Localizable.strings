@@ -6,6 +6,14 @@
 "trackers.search_empty" = "No results found";
 "trackers.empty" = "What would you like to track?";
 
+// MARK: - Filters
+
+"filters.title" = "Filters";
+"filters.all" = "All trackers";
+"filters.today" = "Trackers for today";
+"filters.completed" = "Completed";
+"filters.incomplete" = "Incomplete";
+
 // MARK: - Tracker card
 
 "tracker.mark_completed" = "Mark as complete";
