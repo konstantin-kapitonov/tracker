@@ -42,7 +42,7 @@ final class TrackersViewController: UIViewController {
 
 	private let addButton = UIButton(type: .system)
     private let filterButton = UIButton(type: .system)
-    private var selectedFilter = UserDefaultsService.shared.trackerFilter
+    private var selectedFilter: TrackerFilter
     private var completedIDs: Set<UUID> = []
     private let datePicker = UIDatePicker()
     private let titleLabel = UILabel()
@@ -56,13 +56,33 @@ final class TrackersViewController: UIViewController {
     private var trackerStore: TrackerStore?
     private var categoryStore: TrackerCategoryStore?
     private var recordStore: TrackerRecordStore?
-    private var currentDate: Date = Date()
+    private var currentDate: Date
     private var visibleCategories: [TrackerCategory] = []
     private let defaultCategoryName = NSLocalizedString("habit.default_category", comment: "Категория новых привычек")
     private var emptyState: UIStackView!
     private let collectionView = UICollectionView(frame: .zero, collectionViewLayout: UICollectionViewFlowLayout())
 
+    enum DataSource {
+        case persistent
+        case fixed(categories: [TrackerCategory], records: [TrackerRecord])
+    }
+
+    private let dataSource: DataSource
+
     // MARK: - Lifecycle
+
+    init(date: Date = Date(), filter: TrackerFilter = UserDefaultsService.shared.trackerFilter,
+         dataSource: DataSource = .persistent) {
+        self.currentDate = date
+        self.selectedFilter = filter
+        self.dataSource = dataSource
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        nil
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -73,7 +93,13 @@ final class TrackersViewController: UIViewController {
         setupCollectionView()
         setupEmptyState()
         setupFilterButton()
-        setupStores()
+        switch dataSource {
+        case .persistent:
+            setupStores()
+        case .fixed(let categories, let records):
+            self.categories = categories
+            completedTrackers = records
+        }
         updateVisibleTrackers()
     }
 

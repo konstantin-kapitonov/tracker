@@ -8,6 +8,18 @@
 import UIKit
 
 final class MainTabBarController: UITabBarController {
+    private let trackers: TrackersViewController
+
+    init(trackers: TrackersViewController = TrackersViewController()) {
+        self.trackers = trackers
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        nil
+    }
+
     // MARK: - Lifecycle
 
     override func viewDidLoad() {
@@ -19,7 +31,6 @@ final class MainTabBarController: UITabBarController {
     // MARK: - View controllers
 
     private func setupViewControllers() {
-        let trackers = TrackersViewController()
         let trackersNavigation = UINavigationController(rootViewController: trackers)
         trackersNavigation.tabBarItem = UITabBarItem(
             title: NSLocalizedString("trackers.title", comment: "Вкладка трекеров"),

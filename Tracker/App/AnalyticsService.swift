@@ -24,6 +24,7 @@ enum AnalyticsService {
     }
 
     static func activate() {
+        guard !AppDelegate.isTesting else { return }
         guard let configuration = AppMetricaConfiguration(apiKey: Secrets.appMetricaAPIKey) else {
             NSLog("Не удалось создать конфигурацию AppMetrica")
             return
@@ -32,6 +33,7 @@ enum AnalyticsService {
     }
 
     static func report(_ event: Event) {
+        guard !AppDelegate.isTesting else { return }
         let name: String
         var parameters = ["screen": "Main"]
         switch event {
