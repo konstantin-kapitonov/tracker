@@ -8,7 +8,6 @@
 import UIKit
 
 final class OnboardingViewController: UIViewController {
-    static let completedKey = "hasCompletedOnboarding"
     var onFinish: (() -> Void)?
 
     private let pageController = UIPageViewController(transitionStyle: .scroll, navigationOrientation: .horizontal)
@@ -67,7 +66,7 @@ final class OnboardingViewController: UIViewController {
     }
 
     @objc private func finish() {
-        UserDefaults.standard.set(true, forKey: Self.completedKey)
+        UserDefaultsService.shared.hasCompletedOnboarding = true
         onFinish?()
     }
 }

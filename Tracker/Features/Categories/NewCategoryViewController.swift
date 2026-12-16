@@ -16,7 +16,10 @@ final class NewCategoryViewController: UIViewController {
         super.init(nibName: nil, bundle: nil)
     }
 
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        nil
+    }
 
     private let nameField: UITextField = {
         let field = UITextField()
