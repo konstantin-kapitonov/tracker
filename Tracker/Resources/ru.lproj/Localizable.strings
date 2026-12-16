@@ -2,7 +2,17 @@
 
 "trackers.title" = "Трекеры";
 "trackers.search" = "Поиск";
+"trackers.cancel_search" = "Отменить";
+"trackers.search_empty" = "Ничего не найдено";
 "trackers.empty" = "Что будем отслеживать?";
+
+// MARK: - Фильтры
+
+"filters.title" = "Фильтры";
+"filters.all" = "Все трекеры";
+"filters.today" = "Трекеры на сегодня";
+"filters.completed" = "Завершённые";
+"filters.incomplete" = "Незавершённые";
 
 // MARK: - Карточка трекера
 
@@ -12,6 +22,12 @@
 // MARK: - Экран статистики
 
 "statistics.title" = "Статистика";
+"statistics.empty" = "Анализировать пока нечего";
+"statistics.best_streak" = "Лучший период";
+"statistics.perfect_days" = "Идеальные дни";
+"statistics.completed" = "Трекеров завершено";
+"statistics.average" = "Среднее значение";
+"statistics.error" = "Не удалось загрузить статистику";
 
 // MARK: - Создание привычки
 
@@ -68,3 +84,12 @@
 "onboarding.first" = "Отслеживайте только\nто, что хотите";
 "onboarding.second" = "Даже если это\nне литры воды и йога";
 "onboarding.finish" = "Вот это технологии!";
+
+// MARK: - Действия с трекером
+
+"tracker.edit" = "Редактировать";
+"tracker.delete" = "Удалить";
+"tracker.delete_confirmation" = "Уверены, что хотите удалить трекер?";
+"tracker.error" = "Не удалось сохранить изменения";
+"habit.edit_title" = "Редактирование привычки";
+"habit.save" = "Сохранить";

@@ -35,12 +35,27 @@ final class TrackerStore {
 		let color = try NSKeyedArchiver.archivedData(withRootObject: tracker.color, requiringSecureCoding: true)
 		let object = NSEntityDescription.insertNewObject(forEntityName: "TrackerCoreData", into: StoreSupport.context)
 		object.setValue(tracker.id, forKey: "id")
+		updateFields(of: object, from: tracker, color: color)
+		category.mutableOrderedSetValue(forKey: "trackers").add(object)
+		try StoreSupport.save()
+	}
+
+	func updateTracker(_ tracker: Tracker, inCategoryNamed categoryName: String) throws {
+		guard let object = try StoreSupport.tracker(id: tracker.id) else { throw StoreError.trackerNotFound }
+		guard let category = try StoreSupport.category(named: categoryName) else { throw StoreError.categoryNotFound }
+		let color = try NSKeyedArchiver.archivedData(withRootObject: tracker.color, requiringSecureCoding: true)
+		updateFields(of: object, from: tracker, color: color)
+		if (object.value(forKey: "category") as? NSManagedObject) !== category {
+			category.mutableOrderedSetValue(forKey: "trackers").add(object)
+		}
+		try StoreSupport.save()
+	}
+
+	private func updateFields(of object: NSManagedObject, from tracker: Tracker, color: Data) {
 		object.setValue(tracker.name, forKey: "name")
 		object.setValue(color, forKey: "color")
 		object.setValue(tracker.emoji, forKey: "emoji")
 		object.setValue(tracker.schedule.reduce(0) { $0 | (1 << $1.rawValue) }, forKey: "schedule")
-		category.mutableOrderedSetValue(forKey: "trackers").add(object)
-		try StoreSupport.save()
 	}
 
 	func deleteTracker(id: UUID) throws {

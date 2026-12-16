@@ -16,7 +16,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 		guard let windowScene = scene as? UIWindowScene else { return }
 
 		let window = UIWindow(windowScene: windowScene)
-		if UserDefaultsService.shared.hasCompletedOnboarding {
+		if AppDelegate.isTesting {
+			window.rootViewController = UIViewController()
+		} else if UserDefaultsService.shared.hasCompletedOnboarding {
 			window.rootViewController = MainTabBarController()
 		} else {
 			let onboarding = OnboardingViewController()

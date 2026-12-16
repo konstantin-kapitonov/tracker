@@ -9,11 +9,10 @@ import UIKit
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
-
-
+	static let isTesting = ProcessInfo.processInfo.environment["TRACKER_TESTING"] == "1"
 
 	func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-		// Override point for customization after application launch.
+		AnalyticsService.activate()
 		return true
 	}
 
