@@ -109,6 +109,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				ru,
+				en,
 				Base,
 			);
 			mainGroup = A2FCAD08308E186F004F1416;

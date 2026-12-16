@@ -1,0 +1,71 @@
+// MARK: - Trackers
+
+"trackers.title" = "Trackers";
+"trackers.search" = "Search";
+"trackers.cancel_search" = "Cancel";
+"trackers.search_empty" = "No results found";
+"trackers.empty" = "What would you like to track?";
+
+// MARK: - Tracker card
+
+"tracker.mark_completed" = "Mark as complete";
+"tracker.unmark_completed" = "Mark as incomplete";
+
+// MARK: - Statistics
+
+"statistics.title" = "Statistics";
+
+// MARK: - New habit
+
+"habit.title" = "New Habit";
+"habit.name_placeholder" = "Enter a tracker name";
+"habit.name_limit" = "38 characters maximum";
+"habit.category" = "Category";
+"habit.default_category" = "Important";
+"habit.schedule" = "Schedule";
+"habit.emoji" = "Emoji";
+"habit.color" = "Color";
+"habit.color_accessibility" = "Color %ld";
+"habit.cancel" = "Cancel";
+"habit.create" = "Create";
+
+// MARK: - Schedule
+
+"schedule.done" = "Done";
+"schedule.every_day" = "Every day";
+
+// MARK: - Weekdays
+
+"weekday.monday" = "Monday";
+"weekday.tuesday" = "Tuesday";
+"weekday.wednesday" = "Wednesday";
+"weekday.thursday" = "Thursday";
+"weekday.friday" = "Friday";
+"weekday.saturday" = "Saturday";
+"weekday.sunday" = "Sunday";
+"weekday.short.monday" = "Mon";
+"weekday.short.tuesday" = "Tue";
+"weekday.short.wednesday" = "Wed";
+"weekday.short.thursday" = "Thu";
+"weekday.short.friday" = "Fri";
+"weekday.short.saturday" = "Sat";
+"weekday.short.sunday" = "Sun";
+
+// MARK: - Categories
+
+"category.empty" = "Group related habits and events\ninto categories";
+"category.add" = "Add Category";
+"category.new" = "New Category";
+"category.placeholder" = "Enter a category name";
+"category.duplicate" = "A category with this name already exists.";
+"category.error" = "Couldn’t save or load categories.";
+"category.edit" = "Edit";
+"category.edit_title" = "Edit Category";
+"category.delete" = "Delete";
+"category.delete_confirmation" = "Delete this category?";
+
+// MARK: - Onboarding
+
+"onboarding.first" = "Track only what\nyou want to track";
+"onboarding.second" = "Even if it’s not\nwater or yoga";
+"onboarding.finish" = "Now that’s tech!";

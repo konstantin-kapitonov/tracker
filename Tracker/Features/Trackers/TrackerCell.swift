@@ -129,7 +129,7 @@ final class TrackerCell: UICollectionViewCell {
         emojiLabel.text = tracker.emoji
         nameLabel.text = tracker.name
         let format = NSLocalizedString("tracker.completed_days", comment: "Количество дней выполнения трекера")
-        countLabel.text = String(format: format, locale: Locale(identifier: "ru_RU"), count)
+        countLabel.text = String.localizedStringWithFormat(format, count)
         completionButton.isEnabled = canComplete
         completionButton.tintColor = tracker.color.withAlphaComponent(completed ? Constants.completedAlpha : Constants.enabledAlpha)
         let buttonImage: UIImage = completed ? .trackerChecked : .trackerPlus

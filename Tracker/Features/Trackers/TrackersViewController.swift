@@ -95,7 +95,6 @@ final class TrackersViewController: UIViewController {
 
         datePicker.datePickerMode = .date
         datePicker.preferredDatePickerStyle = .compact
-        datePicker.locale = Locale(identifier: "ru_RU")
         datePicker.date = currentDate
         datePicker.addTarget(self, action: #selector(dateChanged), for: .valueChanged)
 
