@@ -43,7 +43,8 @@ final class NewHabitViewController: UIViewController {
 
     // MARK: - Properties
 
-    var onCreate: ((Tracker) throws -> Void)?
+    var onCreate: ((Tracker, String) throws -> Void)?
+    private var selectedCategory: String?
 
     private let emojis = ["🙂", "😍", "🌺", "🐶", "❤️", "😱", "😇", "😡", "🥶", "🤔", "🙌", "🍔", "🥦", "🏓", "🥇", "🎸", "🏝️", "😪"]
     private let colors: [UIColor] = [.colorSelection1, .colorSelection2, .colorSelection3, .colorSelection4, .colorSelection5, .colorSelection6, .colorSelection7, .colorSelection8, .colorSelection9, .colorSelection10, .colorSelection11, .colorSelection12, .colorSelection13, .colorSelection14, .colorSelection15, .colorSelection16, .colorSelection17, .colorSelection18]
@@ -281,7 +282,7 @@ final class NewHabitViewController: UIViewController {
 
     private func updateCreateButton() {
         let name = (nameField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        createButton.isEnabled = !name.isEmpty && !schedule.isEmpty && selectedEmojiIndex != nil && selectedColorIndex != nil
+        createButton.isEnabled = !name.isEmpty && selectedCategory != nil && !schedule.isEmpty && selectedEmojiIndex != nil && selectedColorIndex != nil
     }
 
     @objc private func nameChanged() {
@@ -300,6 +301,27 @@ final class NewHabitViewController: UIViewController {
     }
     @objc private func cancel() { dismiss(animated: true) }
 
+    private func showCategories() {
+        view.endEditing(true)
+        do {
+            let viewModel = CategoryViewModel(store: try TrackerCategoryStore(), selectedName: selectedCategory)
+            let controller = CategoryViewController(viewModel: viewModel)
+            controller.onSelectionChanged = { [weak self] name in
+                self?.selectedCategory = name
+                self?.updateCreateButton()
+                self?.optionsTable.reloadRows(at: [IndexPath(row: Option.category.rawValue, section: 0)], with: .none)
+            }
+            controller.onSelect = { [weak self] name in
+                self?.selectedCategory = name
+                self?.updateCreateButton()
+                self?.optionsTable.reloadRows(at: [IndexPath(row: Option.category.rawValue, section: 0)], with: .none)
+            }
+            navigationController?.pushViewController(controller, animated: true)
+        } catch {
+            NSLog("Не удалось загрузить категории: %@", String(describing: error))
+        }
+    }
+
     private func showSchedule() {
         view.endEditing(true)
         let controller = ScheduleViewController(selectedDays: schedule)
@@ -313,10 +335,10 @@ final class NewHabitViewController: UIViewController {
 
     @objc private func create() {
         let name = (nameField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, !schedule.isEmpty, let emojiIndex = selectedEmojiIndex, let colorIndex = selectedColorIndex else { return }
+        guard !name.isEmpty, let category = selectedCategory, !schedule.isEmpty, let emojiIndex = selectedEmojiIndex, let colorIndex = selectedColorIndex else { return }
         guard let onCreate else { return }
         do {
-            try onCreate(Tracker(id: UUID(), name: name, color: colors[colorIndex], emoji: emojis[emojiIndex], schedule: schedule))
+            try onCreate(Tracker(id: UUID(), name: name, color: colors[colorIndex], emoji: emojis[emojiIndex], schedule: schedule), category)
             dismiss(animated: true)
         } catch {
             NSLog("Не удалось сохранить привычку: %@", String(describing: error))
@@ -354,7 +376,6 @@ extension NewHabitViewController: UICollectionViewDataSource, UICollectionViewDe
     }
 
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
-        let availableWidth = collectionView.bounds.width / Constants.selectionColumns
         return CGSize(width: Constants.selectionItemSize, height: Constants.selectionItemSize)
     }
 
@@ -401,7 +422,7 @@ extension NewHabitViewController: UITableViewDataSource, UITableViewDelegate {
         switch option {
         case .category:
             content.text = NSLocalizedString("habit.category", comment: "Категория трекера")
-            content.secondaryText = NSLocalizedString("habit.default_category", comment: "Категория новых привычек")
+            content.secondaryText = selectedCategory
         case .schedule:
             content.text = NSLocalizedString("habit.schedule", comment: "Расписание трекера")
             if schedule.count == Weekday.allCases.count {
@@ -423,7 +444,9 @@ extension NewHabitViewController: UITableViewDataSource, UITableViewDelegate {
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        guard Option.allCases[indexPath.row] == .schedule else { return }
-        showSchedule()
+        switch Option.allCases[indexPath.row] {
+        case .category: showCategories()
+        case .schedule: showSchedule()
+        }
     }
 }

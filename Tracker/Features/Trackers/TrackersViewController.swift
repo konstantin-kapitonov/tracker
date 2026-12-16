@@ -193,9 +193,6 @@ final class TrackersViewController: UIViewController {
             try categoryStore.migrateDefaultCategory(from: "Новые привычки", to: defaultCategoryName)
             let savedCategories = try categoryStore.fetchCategories()
             let savedRecords = try recordStore.fetchRecords()
-            if !savedCategories.contains(where: { $0.name == defaultCategoryName }) {
-                try categoryStore.addCategory(named: defaultCategoryName)
-            }
             categories = savedCategories
             completedTrackers = savedRecords
             categoryStore.onChange = { [weak self] result in
@@ -234,9 +231,9 @@ final class TrackersViewController: UIViewController {
 
     @objc private func showNewHabit() {
         let controller = NewHabitViewController()
-        controller.onCreate = { [weak self] tracker in
+        controller.onCreate = { [weak self] tracker, category in
             guard let self, let trackerStore = self.trackerStore else { throw StoreError.trackerNotFound }
-            try trackerStore.addTracker(tracker, toCategoryNamed: self.defaultCategoryName)
+            try trackerStore.addTracker(tracker, toCategoryNamed: category)
         }
         let navigation = UINavigationController(rootViewController: controller)
         present(navigation, animated: true)

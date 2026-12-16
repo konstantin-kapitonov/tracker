@@ -35,7 +35,10 @@ final class TrackerCategoryHeader: UICollectionReusableView {
         ])
     }
 
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        nil
+    }
     // MARK: - Configuration
 
     func configure(title: String) { titleLabel.text = title }
