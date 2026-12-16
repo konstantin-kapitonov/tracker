@@ -151,8 +151,7 @@ final class TrackersViewController: UIViewController {
         searchField.returnKeyType = .search
         searchField.addTarget(self, action: #selector(updateVisibleTrackers), for: .editingChanged)
         searchField.addTarget(self, action: #selector(finishSearch), for: .editingDidEndOnExit)
-        searchField.addTarget(self, action: #selector(beginSearch), for: .editingDidBegin)
-        searchField.addTarget(self, action: #selector(updateCancelButton), for: .editingDidEnd)
+        searchField.addTarget(self, action: #selector(updateCancelButton), for: [.editingDidBegin, .editingDidEnd])
 
         cancelSearchButton.setTitle(NSLocalizedString("trackers.cancel_search", comment: "Отмена поиска"), for: .normal)
         cancelSearchButton.titleLabel?.font = .systemFont(ofSize: Constants.searchFontSize)
@@ -296,14 +295,8 @@ final class TrackersViewController: UIViewController {
     }
 
     @objc private func dateChanged() {
-        AnalyticsService.report(.click(.date))
         currentDate = datePicker.date
         updateVisibleTrackers()
-    }
-
-    @objc private func beginSearch() {
-        AnalyticsService.report(.click(.search))
-        updateCancelButton()
     }
 
     @objc private func updateCancelButton() {
@@ -311,7 +304,6 @@ final class TrackersViewController: UIViewController {
     }
 
     @objc private func cancelSearch() {
-        AnalyticsService.report(.click(.cancelSearch))
         searchField.text = nil
         finishSearch()
         updateCancelButton()
@@ -367,6 +359,7 @@ final class TrackersViewController: UIViewController {
     }
 
     private func toggleCompletion(for tracker: Tracker) {
+        AnalyticsService.report(.click(.track))
         let calendar = Calendar.current
         guard calendar.startOfDay(for: currentDate) <= calendar.startOfDay(for: Date()) else { return }
         guard let recordStore else { return }
@@ -374,12 +367,10 @@ final class TrackersViewController: UIViewController {
             if let index = completedTrackers.firstIndex(where: { $0.trackerID == tracker.id && calendar.isDate($0.date, inSameDayAs: currentDate) }) {
                 try recordStore.deleteRecord(completedTrackers[index])
                 completedTrackers.remove(at: index)
-                AnalyticsService.report(.click(.untrack))
             } else {
                 let record = TrackerRecord(trackerID: tracker.id, date: calendar.startOfDay(for: currentDate))
                 try recordStore.addRecord(record)
                 completedTrackers.append(record)
-                AnalyticsService.report(.click(.track))
             }
             updateVisibleTrackers()
         } catch {
@@ -394,9 +385,11 @@ final class TrackersViewController: UIViewController {
 private extension TrackersViewController {
     func menu(for tracker: Tracker) -> UIMenu {
         let edit = UIAction(title: NSLocalizedString("tracker.edit", comment: "Редактировать трекер")) { [weak self] _ in
+            AnalyticsService.report(.click(.edit))
             self?.editTracker(tracker)
         }
         let delete = UIAction(title: NSLocalizedString("tracker.delete", comment: "Удалить трекер"), attributes: .destructive) { [weak self] _ in
+            AnalyticsService.report(.click(.delete))
             self?.confirmDeletion(of: tracker)
         }
         return UIMenu(children: [edit, delete])
@@ -404,7 +397,6 @@ private extension TrackersViewController {
 
     func editTracker(_ tracker: Tracker) {
         guard let category = categories.first(where: { $0.trackers.contains { $0.id == tracker.id } }) else { return }
-        AnalyticsService.report(.click(.edit))
         let count = completedTrackers.filter { $0.trackerID == tracker.id }.count
         showHabitForm(editing: .init(tracker: tracker, category: category.name, completedDays: count))
     }
@@ -429,7 +421,6 @@ private extension TrackersViewController {
         guard let trackerStore else { return }
         do {
             try trackerStore.deleteTracker(id: tracker.id)
-            AnalyticsService.report(.click(.delete))
         } catch {
             let title = NSLocalizedString("tracker.error", comment: "Ошибка сохранения")
             let alert = UIAlertController(title: title, message: nil, preferredStyle: .alert)

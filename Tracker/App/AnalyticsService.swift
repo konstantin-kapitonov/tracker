@@ -19,12 +19,8 @@ enum AnalyticsService {
         case addTrack = "add_track"
         case track
         case filter
-        case untrack
         case edit
         case delete
-        case date
-        case search
-        case cancelSearch = "cancel_search"
     }
 
     static func activate() {
